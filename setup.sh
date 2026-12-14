@@ -16,6 +16,27 @@ LOCAL_BIN="$PREFIX/bin"
 SETUP_OS="$(uname -s)"
 SETUP_ARCH="$(uname -m)"
 
+install_oh_my_zsh() {
+    if [ -d "$HOME/.oh-my-zsh" ]; then
+        echo "✓ oh-my-zsh (cached)"
+    else
+        RUNZSH=no CHSH=no KEEP_ZSHRC=yes \
+            sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" \
+            "" --unattended > /dev/null 2>&1
+        echo "✓ oh-my-zsh installed"
+    fi
+
+    local omz_custom="$HOME/.oh-my-zsh/custom/plugins"
+    mkdir -p "$omz_custom"
+    [ -d "$omz_custom/zsh-syntax-highlighting" ] || \
+        git clone --depth=1 https://github.com/zsh-users/zsh-syntax-highlighting.git \
+            "$omz_custom/zsh-syntax-highlighting" > /dev/null 2>&1
+    [ -d "$omz_custom/zsh-autosuggestions" ] || \
+        git clone --depth=1 https://github.com/zsh-users/zsh-autosuggestions.git \
+            "$omz_custom/zsh-autosuggestions" > /dev/null 2>&1
+    echo "✓ zsh plugins (syntax-highlighting, autosuggestions)"
+}
+
 # tmux/neovim are compiled from source via the standalone build scripts and are
 # opt-in: only build them (and install the apt build deps they need) when the
 # corresponding flag is passed.
@@ -72,6 +93,9 @@ if [ "$SETUP_OS" = "Darwin" ]; then
     echo "  macOS Development Environment Setup"
     echo "============================================"
     "$BREW_BIN" bundle --file="$DOTFILES_DIR/Brewfile"
+
+    # .zshrc selects the agnoster theme and these plugins from Oh My Zsh.
+    install_oh_my_zsh
 
     if [ "$DOTFILES_DIR" != "$HOME/.dotfiles" ]; then
         if [ -e "$HOME/.dotfiles" ] && [ ! -L "$HOME/.dotfiles" ]; then
@@ -235,23 +259,7 @@ RUST_PID=$!
 
 # --- oh-my-zsh + plugins (.zshrc loads zsh-syntax-highlighting, zsh-autosuggestions) ---
 (
-    if [ -d "$HOME/.oh-my-zsh" ]; then
-        echo "✓ oh-my-zsh (cached)"
-    else
-        RUNZSH=no CHSH=no KEEP_ZSHRC=yes \
-            sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" \
-            "" --unattended > /dev/null 2>&1
-        echo "✓ oh-my-zsh installed"
-    fi
-    OMZ_CUSTOM="$HOME/.oh-my-zsh/custom/plugins"
-    mkdir -p "$OMZ_CUSTOM"
-    [ -d "$OMZ_CUSTOM/zsh-syntax-highlighting" ] || \
-        git clone --depth=1 https://github.com/zsh-users/zsh-syntax-highlighting.git \
-            "$OMZ_CUSTOM/zsh-syntax-highlighting" > /dev/null 2>&1
-    [ -d "$OMZ_CUSTOM/zsh-autosuggestions" ] || \
-        git clone --depth=1 https://github.com/zsh-users/zsh-autosuggestions.git \
-            "$OMZ_CUSTOM/zsh-autosuggestions" > /dev/null 2>&1
-    echo "✓ zsh plugins (syntax-highlighting, autosuggestions)"
+    install_oh_my_zsh
 ) &
 
 # --- uv (Astral) — creates ~/.local/bin/env which .zshrc sources ---
